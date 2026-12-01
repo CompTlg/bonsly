@@ -6,7 +6,6 @@
 #include <utility>
 #include <vector>
 
-
 namespace lightwave
 {
     // What the camera path found for one pixel in the current iteration.
@@ -27,10 +26,8 @@ namespace lightwave
         VisiblePoint vp;      // this iteration's visible point
         Color phi = Color(0); // this iteration's photon flux (reset after update)
         int64_t M = 0;        // this iteration's photon count (reset after update)
-        float area = 1.f;     // fraction of the search disc that lies on the visible point's own surface
+        float area = 1.f;     // SEAM EXTRA LOGIC: fraction of the search disc on the visible point's own surface
     };
-
-
 
     // Uniform grid over this iteration's visible points (PBRT 16.2.4). Every visible point is
     // stored in all cells its search sphere overlaps, so a photon only has to inspect the one
@@ -182,6 +179,7 @@ namespace lightwave
             return be.value * ds.weight / ls.probability;
         }
 
+        // SEAM EXTRA LOGIC (not in pbrt): reduces the dark line where the search disc hangs over the edge of a surface.
         // Which fraction of the tangent disc of radius R around the visible point is still part of the
         // visible point's own surface? Probe rays are shot against the surface from just above the disc;
         // a probe counts if it hits the same instance with a similar normal at the expected distance.
@@ -236,18 +234,42 @@ namespace lightwave
                     px.vp.valid = false; // initializing the visible point of the sppmpixel
                     sampler->seed(pixel, iter); // sampling the pixel, halton or whatever chosen
                     CameraSample cameraSample = m_scene->camera()->sample(pixel, *sampler); // sampling the camera ray for this pixel
-                    Intersection its = m_scene->intersect(cameraSample.ray, *sampler); // intersecting the camera ray with the scene
-                    
-                    px.Ld += cameraSample.weight * its.evaluateEmission().value; // can be beta but first run might not have beta, right
-                    if (!its) continue; // if the intersection is invalid, we continue to the next pixel
-                    px.Ld += cameraSample.weight * directLight(its, *sampler); // adding the direct light to the pixel's Ld
-                    px.vp.valid = true; // we have a valid visible point as the intersection happened from the camera ray
-                    px.vp.its = its; // storing the intersection in the visible point 
-                    px.vp.beta = cameraSample.weight; // storing the camera sample weight in the visible
-                    px.area = surfaceFraction(its, px.radius, *sampler);
+                    Ray ray = cameraSample.ray;
+                    Color beta = cameraSample.weight; // throughput of the camera path so far
 
-                    // if just this step runs, its basically path tracing without indirect lighting. following from pbrt step by step
+                    // Follow the camera path through specular surfaces (mirrors, smooth glass) and place the
+                    // visible point at the first surface that is not specular (PBRT 16.2.2). A specular
+                    // surface cannot hold a visible point: its BSDF evaluates to zero for every photon, so
+                    // it would stay black, and the surfaces seen through or in it would never show up.
+                    for (int depth = 0; depth < m_depth; ++depth)
+                    {
+                        Intersection its = m_scene->intersect(ray, *sampler); // intersecting the camera ray with the scene
 
+                        // emission seen directly or through specular bounces (light sources, the background)
+                        px.Ld += beta * its.evaluateEmission().value;
+                        if (!its) break; // the path left the scene
+
+                        const Bsdf *bsdf = its.instance->bsdf();
+                        if (bsdf && bsdf->isDelta())
+                        {
+                            // specular: no light sampling possible here (the BSDF is zero for every light
+                            // direction), so just follow the reflected or refracted ray
+                            BsdfSample bs = its.sampleBsdf(*sampler);
+                            if (bs.isInvalid()) break;
+                            beta *= bs.weight;
+                            ray = Ray(its.position, bs.wi);
+                            continue;
+                        }
+
+                        // first non-specular surface: direct light now, indirect light later from the photons
+                        px.Ld += beta * directLight(its, *sampler);
+                        px.vp.valid = true;
+                        px.vp.its = its;
+                        px.vp.beta = beta; // the photons' contribution is weighted by the throughput up to here
+                        // SEAM EXTRA LOGIC (not in pbrt): surface fraction of the search disc
+                        px.area = surfaceFraction(its, px.radius, *sampler);
+                        break;
+                    }
                 } });
         }
 
@@ -262,6 +284,7 @@ namespace lightwave
                 SPPMPixel &px = m_pixels[*it];
                 if (Vector(px.vp.its.position - hit).lengthSquared() > px.radius * px.radius)
                     continue;
+                // SEAM EXTRA LOGIC (not in pbrt): reduces the coloured band at corners.
                 // only photons that landed on the same surface belong to this visible point: similar
                 // normal, and inside a thin slab around the visible point's tangent plane
                 const Vector &n0 = px.vp.its.geometryNormal;
@@ -345,7 +368,10 @@ namespace lightwave
                     const float M = float(px.M);
                     const float Nnew = px.N + m_alpha * M;
                     const float gamma = Nnew / (px.N + M);
+                    // SEAM EXTRA LOGIC (not in pbrt): divide by the surface fraction of the disc.
+                    // The plain pbrt version, without the seam logic, is the commented line below.
                     px.tau = (px.tau + px.vp.beta * px.phi / px.area) * gamma;
+                    // px.tau = (px.tau + px.vp.beta * px.phi) * gamma; // pbrt
                     px.radius *= std::sqrt(gamma);
                     px.N = Nnew;
                     px.phi = Color(0);

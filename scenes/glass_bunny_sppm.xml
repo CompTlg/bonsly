@@ -1,0 +1,62 @@
+<!--
+  Glass bunny on a diffuse floor, lit by a point light behind and above it, rendered with SPPM so the
+  caustic under the bunny shows. Render from this folder:  ../build/yoldas glass_bunny_sppm.xml
+  Quality: 256 iterations x 1M photons takes about 1.5 minutes; raise the sampler count for less noise.
+  initialRadius is set by hand: the automatic one (1.5% of the scene size) is 0.45 here because the
+  floor is 20 units wide, which blurs the caustic into a soft patch. 0.04 keeps its lines sharp.
+-->
+<integrator type="sppm" depth="8" photonsPerIteration="1000000" alpha="0.6666667" initialRadius="0.04">
+    <scene>
+        <camera type="perspective" id="camera">
+            <integer name="width" value="512"/>
+            <integer name="height" value="512"/>
+            <string name="fovAxis" value="x"/>
+            <float name="fov" value="35"/>
+            <transform>
+                <rotate axis="1,0,0" angle="-18"/>
+                <translate y="-1.6" z="-5"/>
+            </transform>
+        </camera>
+
+        <light type="point" position="0.4,-2.4,1.6" power="150,150,150"/>
+
+        <instance>
+            <shape type="mesh" filename="../tests/meshes/bunny.ply"/>
+            <bsdf type="dielectric">
+                <texture name="ior" type="constant" value="1.5"/>
+                <texture name="reflectance" type="constant" value="1"/>
+                <texture name="transmittance" type="constant" value="1"/>
+            </bsdf>
+            <transform>
+                <rotate axis="1,0,0" angle="90"/>
+                <translate x="0.18" y="1.03"/>
+            </transform>
+        </instance>
+
+        <instance>
+            <shape type="rectangle"/>
+            <bsdf type="diffuse">
+                <texture name="albedo" type="constant" value="0.8"/>
+            </bsdf>
+            <transform>
+                <rotate axis="1,0,0" angle="90"/>
+                <scale value="10"/>
+                <translate y="1"/>
+            </transform>
+        </instance>
+
+        <instance>
+            <shape type="rectangle"/>
+            <bsdf type="diffuse">
+                <texture name="albedo" type="constant" value="0.6"/>
+            </bsdf>
+            <transform>
+                <rotate axis="0,1,0" angle="180"/>
+                <scale value="10"/>
+                <translate z="4"/>
+            </transform>
+        </instance>
+    </scene>
+    <image id="glass_bunny"/>
+    <sampler type="halton" count="256"/>
+</integrator>

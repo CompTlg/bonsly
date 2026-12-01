@@ -24,6 +24,9 @@ public:
         return BsdfSample{ wi, m_reflectance->evaluate(uv) };
     }
 
+    // a perfect mirror only reflects into a single direction
+    bool isDelta() const override { return true; }
+
     std::string toString() const override {
         return tfm::format(
             "Conductor[\n"

@@ -61,6 +61,9 @@ public:
         return BsdfSample{ wi, refracter };
     }
 
+    // smooth glass only reflects/refracts into single directions
+    bool isDelta() const override { return true; }
+
     std::string toString() const override {
         return tfm::format(
             "Dielectric[\n"

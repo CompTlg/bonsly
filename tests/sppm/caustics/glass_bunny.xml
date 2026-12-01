@@ -1,0 +1,69 @@
+<!--
+  SPPM caustic test: glass bunny (smooth dielectric, IOR 1.5) on a diffuse floor, lit by a point light
+  behind and above it. Checks the two things a path tracer cannot do here:
+    * the caustic: photons refracted through the glass onto the floor inside the shadow
+    * the specular camera pass: visible points are placed BEHIND the glass (the bunny shows reflection
+      and refraction instead of being black)
+  A point light behind glass cannot be rendered by a path tracer (no path can hit a point light), so the
+  reference is a long SPPM render of the same scene: this is a regression test, not a correctness test.
+  Reference: tests/sppm/tools/glass_bunny_reference.xml (1024 iterations x 1M photons).
+  Limits: this test gives MAE 0.0063, ME 0.0002. Checked that breaking it fails clearly:
+    glass treated as non-specular in the camera pass (black bunny): MAE 0.034, ME 0.029
+    photons absorbed by the glass (no caustic):                    MAE 0.016, ME 0.013
+-->
+<test type="image" id="glass_bunny" mae="0.009" me="0.003">
+    <integrator type="sppm" depth="8" photonsPerIteration="1000000" alpha="0.7" initialRadius="0.02">
+        <scene>
+            <camera type="perspective" id="camera">
+                <integer name="width" value="1024"/>
+                <integer name="height" value="1024"/>
+                <string name="fovAxis" value="x"/>
+                <float name="fov" value="35"/>
+                <transform>
+                    <rotate axis="1,0,0" angle="-18"/>
+                    <translate y="-1.6" z="-5"/>
+                </transform>
+            </camera>
+
+            <light type="point" position="0.4,-2.4,1.6" power="150,150,150"/>
+
+            <instance>
+                <shape type="mesh" filename="../../meshes/bunny.ply"/>
+                <bsdf type="dielectric">
+                    <texture name="ior" type="constant" value="1.5"/>
+                    <texture name="reflectance" type="constant" value="1"/>
+                    <texture name="transmittance" type="constant" value="1"/>
+                </bsdf>
+                <transform>
+                    <rotate axis="1,0,0" angle="90"/>
+                    <translate x="0.18" y="1.03"/>
+                </transform>
+            </instance>
+
+            <instance>
+                <shape type="rectangle"/>
+                <bsdf type="diffuse">
+                    <texture name="albedo" type="constant" value="0.8"/>
+                </bsdf>
+                <transform>
+                    <rotate axis="1,0,0" angle="90"/>
+                    <scale value="10"/>
+                    <translate y="1"/>
+                </transform>
+            </instance>
+
+            <instance>
+                <shape type="rectangle"/>
+                <bsdf type="diffuse">
+                    <texture name="albedo" type="constant" value="0.6"/>
+                </bsdf>
+                <transform>
+                    <rotate axis="0,1,0" angle="180"/>
+                    <scale value="10"/>
+                    <translate z="4"/>
+                </transform>
+            </instance>
+        </scene>
+        <sampler type="halton" count="64"/>
+    </integrator>
+</test>
