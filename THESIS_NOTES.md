@@ -20,7 +20,77 @@ so the thesis text can be written from this list.
 | Hero wavelength spectral sampling (planned) | A. Wilkie, S. Nawaz, M. Droske, A. Weidlich, J. Hanika, "Hero Wavelength Spectral Sampling", Computer Graphics Forum (EGSR) 33(4), 2014; and the 4th edition of the pbrt book, chapters 4 and 5. | not implemented yet |
 
 The deviations from the book (for example the extra surface test and surface-area correction in the SPPM
-photon gather, which are not in pbrt) are described in `HANDOFF.md`.
+photon gather, which are not in pbrt) are described in `HANDOFF.md` and in section 2a below.
+
+## 2a. Boundary ("seam") correction in the SPPM photon gather
+
+pbrt gathers every photon inside a **sphere** of radius R around the visible point and divides by the
+disc area pi*R^2. Near corners and edges this has two biases that only vanish as R shrinks:
+
+- **Corners (coloured band):** the sphere also contains photons that landed on the neighbouring wall,
+  which carry that wall's light.
+- **Edges (dark line):** part of the disc hangs over the end of the surface, where no photons can land,
+  but the estimate still divides by the full disc area.
+
+Two corrections reduce them (code marked `SEAM EXTRA LOGIC` in `src/integrators/sppm.cpp`):
+
+1. **Disc-shaped search region (a flattened kernel).** A photon only counts if
+   - its surface normal is similar to the visible point's: |n_photon . n_vp| >= 0.9 (about 26 degrees), and
+   - it lies close to the visible point's tangent plane: |n_vp . (x_photon - x_vp)| <= 0.35 R.
+
+   So the sphere is squashed into a disc (slab of thickness 0.7 R) and photons on surfaces with a
+   different orientation are rejected. This is the standard remedy described by Jensen: use a disc
+   instead of a sphere and check the surface normal of the photons (H. W. Jensen, *Realistic Image
+   Synthesis Using Photon Mapping*, A K Peters, 2001, chapter on the radiance estimate; check the
+   exact section before citing).
+
+2. **Surface-area fraction (boundary correction).** In the camera pass, the fraction f of the disc that
+   actually lies on the visible point's surface is estimated with probe rays, and the photon flux is
+   divided by f (that is, the density is computed over f * pi*R^2 instead of pi*R^2):
+   - probe rays start 0.5 R above the tangent plane and shoot down along the normal;
+   - a probe counts as "on the surface" if it hits at the expected distance (within 0.35 R) with a
+     similar normal (|dot| > 0.9), or if it is blocked from above (an object resting on the surface
+     says nothing about where the surface ends);
+   - first 4 probes near the rim (0.95 R); if all 4 count, f = 1. Otherwise 24 probes spread evenly
+     over the disc area (Fermat spiral) give f;
+   - f is clamped to at least 0.2, and recomputed every iteration because R shrinks.
+
+   This is our own construction. It follows the general idea of boundary correction in density
+   estimation (correct the kernel area where it is cut by a boundary; the "renormalisation" or
+   "cut-and-normalise" correction, see M. C. Jones, "Simple boundary correction for kernel density
+   estimation", Statistics and Computing 3, 1993; verify before citing), which has also been studied for
+   photon maps; no paper is known to us that uses exactly these probe rays, so describe it as our
+   own extension. Related work to check and possibly cite: H. Hey, W. Purgathofer, "Advanced Radiance
+   Estimation for Photon Map Global Illumination", Computer Graphics Forum (Eurographics) 2002, which
+   addresses the boundary bias of the radius-based estimate (verify the content before citing).
+
+Limits: the thresholds (0.9, 0.35 R, 0.5 R, 24 probes, 0.2) were chosen by hand, not tuned; on surfaces
+that curve noticeably within R the normal and plane tests can reject valid photons (slight darkening);
+the probes add a little noise and cost extra rays. Both corrections only change the estimate near
+boundaries and become irrelevant as R goes to zero, so SPPM stays consistent. Tests:
+`tests/sppm/seams/seam_corner.xml` and `seam_tiles.xml` (the plain pbrt gather fails their limits).
+
+Measured against the path-traced references of the seam tests:
+
+| Test | Plain pbrt gather | With both corrections |
+|---|---|---|
+| `seam_corner` (mean absolute error) | 0.00474 | 0.00354 |
+| `seam_tiles` (mean signed error) | 0.00026 | 0.00007 |
+
+**Decision (2026-11-27): keep both corrections as they are.**
+
+- Part 1 (disc-shaped region: normal threshold + plane-distance check) **is** the established remedy
+  from the literature (Jensen). It is already implemented; nothing is left to add later.
+- Part 2 (area fraction) is the only piece without a direct reference: the principle is the boundary
+  renormalisation from density estimation (Jones 1993), the probe-ray measurement is our own.
+- Do **not** remove part 2 alone: with only part 1, the seam line got about 44% darker (part 1 throws
+  away the neighbouring photons that were partly hiding the missing disc area). Either keep both or
+  remove both (pure pbrt, then loosen the two seam test limits).
+- Possible later improvement: replace the probe-ray measurement by a published method, if one fits
+  better (e.g. look at Hey and Purgathofer 2002).
+- Thesis wording: "pbrt's gather, plus Jensen's disc-shaped search region with a normal test, plus a
+  boundary renormalisation (Jones 1993) whose area fraction is measured with probe rays", backed by
+  the error table above.
 
 ## 3. Third-party data and code
 
@@ -51,10 +121,21 @@ Claude (Claude Code) was used as follows. Everything was reviewed, built and run
 - **Scene generation:** test and demonstration scene files.
 - **SPPM:** the integrator was implemented following the pbrt book (section 16.2). Claude helped
   analyse the colour and dark-line artefacts at surface edges and wrote the fix in the photon gather
-  (geometric same-surface test and surface-area fraction in `src/integrators/sppm.cpp`).
+  (geometric same-surface test and surface-area fraction in `src/integrators/sppm.cpp`, marked
+  "SEAM EXTRA LOGIC"; active, with the plain pbrt line left commented next to it). It reduces the usual
+  photon-mapping boundary bias, which otherwise only shrinks with the radius. Claude also
+  wrote the specular continuation of the camera pass (visible points are placed behind mirrors and
+  smooth glass, as in pbrt section 16.2.2), with `Bsdf::isDelta()` in `include/lightwave/bsdf.hpp`, and
+  the glass bunny caustic scene `scenes/glass_bunny_sppm.xml`.
 - **Spectral upsampling:** the table loader and lookup in `src/spectral/uplifting.cpp` were written by
   Claude from the paper's supplementary material. The author implemented the CIE tables and the
   colour conversion (`src/spectral/spectrum.cpp`).
+- **Hero wavelength sampling:** implemented by the author following Wilkie et al. (2014) and pbrt-v4,
+  with Claude used as a tutor (explanations, pointers to the paper and to pbrt, code review). Claude
+  wrote these pieces of `include/lightwave/hwss.hpp` on request: `HwssWavelengths::sampleUniform`,
+  `operator[]`, `pdf()`, `terminateSecondary()`, `secondaryTerminated()`, its `operator<<`, and
+  `safeDiv` for `HwssValues`; and the unit test `unittests/spectral/hwss.cpp`. The two classes, the
+  wavelength spreading with wrap-around and the pdf initialisation were written by the author.
 - **Documentation:** `HANDOFF.md` and other explanatory notes were written with Claude.
 
 Suggested wording for the thesis (adapt to the declaration form of the university):

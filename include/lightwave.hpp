@@ -12,6 +12,7 @@
 #include <lightwave/math.hpp>
 #include <lightwave/properties.hpp>
 #include <lightwave/registry.hpp>
+#include <lightwave/hwss.hpp>
 
 // MARK: - utilities
 #include <lightwave/hash.hpp>

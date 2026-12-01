@@ -81,6 +81,15 @@ public:
      */
     virtual BsdfSample sample(const Point2 &uv, const Vector &wo,
                               Sampler &rng) const = 0;
+
+    /**
+     * @brief Whether the Bsdf is a perfectly specular (delta) distribution, i.e.
+     * it only scatters into single directions (perfect mirror, smooth glass).
+     * For such a Bsdf, @ref evaluate is always zero, so it can only be handled
+     * by following @ref sample (e.g. SPPM continues camera paths through it
+     * instead of placing a visible point on it).
+     */
+    virtual bool isDelta() const { return false; }
 };
 
 } // namespace lightwave

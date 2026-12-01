@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lightwave/color.hpp>
+#include <lightwave/hwss.hpp>
 
 namespace lightwave
 {
@@ -10,10 +11,6 @@ namespace lightwave
         Spectrum();
         ~Spectrum();
     };
-
-    /// @brief The visible range used for all spectral computations, in nanometres.
-    inline constexpr float LambdaMin = 360.f;
-    inline constexpr float LambdaMax = 830.f;
 
     /**
      * @brief The CIE 1931 2-degree standard observer: the colour matching functions (x, y, z) at a
