@@ -16,36 +16,48 @@ uplifting (`src/spectral/uplifting.cpp`).
 
 ## Step 1: the two types
 
-- [ ] **Wavelength set** (one per camera path): 4 wavelengths in nm and their 4 pdfs.
+- [x] **Wavelength set** (one per camera path): 4 wavelengths in nm and their 4 pdfs.
   - Sample the hero from one random number in [360, 830), add the other 3 at equal spacing, wrap
     around the range.
   - Where should the random number come from so the sampler stratifies the heroes?
   - A way to terminate the secondary wavelengths (look at what pbrt's `TerminateSecondary` does to
     the pdfs and why).
-- [ ] **Spectrum values**: 4 floats with arithmetic (`+ - * /` with each other and with scalars),
+- [x] **Spectrum values**: 4 floats with arithmetic (`+ - * /` with each other and with scalars),
   and a safe division for zero pdfs.
-- [ ] Where do they live? (`src/spectral/` next to the existing files is a natural place.)
+- [x] Where do they live? (`src/spectral/` next to the existing files is a natural place.)
 
 Look at: pbrt-v4 `SampledWavelengths::SampleUniform`, `TerminateSecondary`, `SecondaryTerminated`,
 and `class SampledSpectrum` in `util/spectrum.h`.
 
 Test (unit test in `unittests/spectral/`):
-- [ ] all 4 wavelengths always inside [360, 830], also for u close to 0 and close to 1
-- [ ] spacing between them is (830 - 360) / 4 up to the wrap
-- [ ] after terminating, only the hero is left and the pdf compensation is what you expect
+- [x] all 4 wavelengths always inside [360, 830], also for u close to 0 and close to 1
+- [x] spacing between them is (830 - 360) / 4 up to the wrap
+- [x] after terminating, only the hero is left and the pdf compensation is what you expect
 
 ## Step 2: spectral path tracer, no dispersion
 
-- [ ] Per-sample conversion: 4 values + wavelengths -> XYZ -> linear sRGB, returned from `Li`
-  (your question-4 formula; compare with pbrt `PixelSensor::ToSensorRGB` afterwards).
-- [ ] BSDFs take the wavelength set and return spectrum values instead of `Color`.
-  Start with `diffuse.cpp`, then `conductor.cpp`, `dielectric.cpp` (constant n for now).
-- [ ] Textures stay RGB. Uplift where they are used: reflectance/albedo/transmittance with
-  `AlbedoSpectrum`, emission and light power with `IlluminantSpectrum`.
-- [ ] Lights in `src/lights/` return spectrum values.
-- [ ] No clamping anywhere; negative RGB values are allowed in the EXR.
+The RGB code keeps working the whole time: add spectral versions next to the RGB ones, move one
+piece at a time, and compare against the RGB image.
 
-Decide: what happens to `cameraSample.weight` in `src/core/integrator.cpp`?
+- [ ] **2a. Interface decision.** Change the interfaces in place (everything breaks until all
+  BSDFs, lights, `direct.cpp` and `sppm.cpp` are moved), or add spectral functions next to the
+  RGB ones (incremental). Write down the new `Bsdf` functions and what the sample/eval structs hold.
+- [ ] **2b. Helpers** (in `src/spectral/`):
+  - uplift a `Color` to `HwssValues` at a wavelength set: once as albedo, once as illuminant
+  - spectrum -> linear sRGB: `HwssValues` + `HwssWavelengths` -> XYZ (question-4 formula, needs
+    Y_n from the contract in `uplifting.hpp`) -> `xyzToLinearSRGB`
+  - unit test: averaged over many wavelength sets, a white illuminant converts back to (1, 1, 1),
+    and a coloured one to its colour
+- [ ] **2c. Diffuse BSDF** spectral `sample` and `evaluate`.
+- [ ] **2d. Emission and lights**: `src/emissions/lambertian.cpp`, then `src/lights/`
+  (point, area, directional, envmap). Emitted power is uplifted with `IlluminantSpectrum`.
+- [ ] **2e. Spectral path tracer**: a copy of `pathtracer.cpp` as its own integrator, or a switch
+  in the existing one. Wavelength set from `rng.next()` at the start of `Li`, convert to RGB at
+  the end. `cameraSample.weight` in `src/core/integrator.cpp` stays as it is (it multiplies the
+  converted RGB).
+- [ ] **2f. Other BSDFs**: conductor, dielectric (constant n), rough conductor, rough
+  dielectric, principled.
+- [ ] No clamping anywhere; negative RGB values are allowed in the EXR.
 
 Tests:
 - [ ] white diffuse plane under a white light: matches the RGB render
