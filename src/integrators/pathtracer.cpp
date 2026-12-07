@@ -1,5 +1,5 @@
 #include <lightwave.hpp>
-
+#include <spectral/spectrum.hpp>
 namespace lightwave
 {
 
@@ -121,23 +121,25 @@ namespace lightwave
 
         Color LiSpectral(const Ray &ray, Sampler &rng)
         {
-
-            // NOT_IMPLEMENTED
+            // one set of wavelengths per camera sample; the hero comes from the sampler,
+            // so a stratifying sample also stratifies the heroes
+            const HwssWavelengths lambda = HwssWavelengths::sampleUniform(rng.next());
 
             Intersection its;
-            BsdfSample bsdf;
-            Ray nextRay = ray; // updated iteratively when new bounce occurs
+            Ray nextRay = ray; // updated itervatively when new bounce occurs
+            SpectralBsdfSample bsdf;
 
-            Color weight = Color(1); //  keeps track the lights along the path
-            Color accum = Color(0);  // the final accumulated color to return
+            // the same two quantities as in LiRGB, with one value per wavelengths instead of RGB
+            HwssValues weight = HwssValues::white(); //  keeps track the lights along the path
+            HwssValues accum = HwssValues::black();  // the final accumulated color to return
 
             // iterate over all bounces
+            //  iterate over all bounces
             for (int i = 0;; i++)
             {
                 its = m_scene->intersect(nextRay, rng);
 
-                Color hit = (weight * its.evaluateEmission().value);
-                accum = accum + hit;
+                accum += weight * its.evaluateEmissionSpectral(lambda);
 
                 if (i >= m_depth - 1)
                 {
@@ -147,55 +149,14 @@ namespace lightwave
                 // check if the scene has lights
                 if (m_scene->hasLights())
                 {
-
-                    LightSample lightSample = m_scene->sampleLight(rng);
-
-                    if (!lightSample.isInvalid())
-                    {
-                        if (!lightSample.light->canBeIntersected())
-                        {
-
-                            DirectLightSample directSample =
-                                lightSample.light->sampleDirect(its.position, rng);
-
-                            if (!directSample.isInvalid())
-                            {
-
-                                BsdfEval bsdfEval =
-                                    its.evaluateBsdf(directSample.wi);
-
-                                if (!bsdfEval.invalid())
-                                {
-
-                                    // create a ray from current intersection to
-                                    // lightsource
-                                    Ray shadowRay(its.position, directSample.wi);
-                                    // check if intersection between current point
-                                    // and lightsource is possible s.t. they are
-                                    // visible by each other
-                                    bool visible = !m_scene->intersect(
-                                        shadowRay, directSample.distance, rng);
-
-                                    if (visible)
-                                    {
-                                        Color total_weight =
-                                            (weight * bsdfEval.value *
-                                             directSample.weight) /
-                                            lightSample.probability;
-                                        accum += total_weight;
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    NOT_IMPLEMENTED
                     // if lightSample can not be intersected
                 }
-                // object gets hit -> get bsdf sample and the emission value of the
-                // hit object
-                bsdf = its.sampleBsdf(rng);
+
+                bsdf = its.sampleBsdfSpectral(lambda, rng);
                 if (bsdf.isInvalid())
                 {
-                    return accum;
+                    break;
                 }
 
                 weight *= bsdf.weight;
@@ -206,7 +167,7 @@ namespace lightwave
                 nextRay = Ray(its.position, bsdf.wi);
             }
 
-            return accum;
+            return spectrumToLinearSRGB(accum, lambda);
         }
 
         std::string toString() const override

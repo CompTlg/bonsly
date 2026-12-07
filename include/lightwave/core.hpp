@@ -119,6 +119,7 @@ namespace lightwave
     class Texture;
     class Bsdf;
     struct BsdfSample;
+    struct SpectralBsdfSample;
     struct BsdfEval;
     class Emission;
     struct EmissionSample;

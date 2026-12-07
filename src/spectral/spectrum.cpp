@@ -52,4 +52,27 @@ namespace lightwave
         }
         return srgb;
     }
+
+    Color spectrumToLinearSRGB(const HwssValues &values, const HwssWavelengths &lambda)
+    {
+        // Y_n = sum_l cie1931(l).y * illuminantsD65(l) over l = 360, ..., 830, computed once at uplifting
+        static const float Yn = []
+        {
+            double sum = 0.0;
+            for (int i = LambdaMin; i <= LambdaMax; i++)
+            {
+                const float l = static_cast<float>(i);
+                sum += cie1931(l)[1] * illuminantD65(l);
+            }
+            return static_cast<float>(sum);
+        }();
+
+        const HwssValues perPdf = safeDiv(values, lambda.pdf());
+        Color xyz(0.f);
+        for (int i = 0; i < HwssValues::NumComponents; i++)
+        {
+            xyz += cie1931(lambda[i]) * perPdf[i];
+        }
+        return xyzToLinearSRGB(xyz / (HwssValues::NumComponents * Yn));
+    }
 }

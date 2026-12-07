@@ -29,4 +29,13 @@ namespace lightwave
 
     /// @brief Converts CIE XYZ to linear sRGB (IEC 61966-2-1, D65 white point).
     Color xyzToLinearSRGB(const Color &xyz);
+
+    /*
+    @brief Converts the values of one path, one value per wavelength of the set,to linear sRGB
+    The Monte Carlo estimate of the colour integral from one wavelength set:
+    xyz = 1/N * sum_k values[k] * cie1931(lambda[k]) . Y_n
+    terms of terminated have pdf 0 and contribute nothing DONT FORGET TO TAKE CARE !!!11!1!111!
+    Y_n is from uplifting.hpp, illuminant uplifted
+    */
+    Color spectrumToLinearSRGB(const HwssValues &values, const HwssWavelengths &lambda);
 }

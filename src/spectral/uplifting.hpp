@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lightwave/color.hpp>
+#include <lightwave/hwss.hpp>
 
 namespace lightwave
 {
@@ -46,4 +47,14 @@ namespace lightwave
         float m_scale;
         AlbedoSpectrum m_albedo;
     };
+    /*
+    @brief The reflectance of an RGB albedo at the wavelengths of a set
+    components of albedo are in [0,1]
+    */
+    HwssValues upliftAlbedo(const Color &rgb, const HwssWavelengths &lambda);
+    /*
+    @brief The emission of an RGB illuminant at the wavelengths of a set
+    components of illuminant are non-negative
+    */
+    HwssValues upliftIlluminant(const Color &rgb, const HwssWavelengths &lambda);
 }

@@ -70,11 +70,9 @@ namespace lightwave
                 for (int k = 0; k < 3; k++)
                 {
                     const float *corner = &m_data[base * 3 + k];
-                    const float lowZ = (corner[0] * (1 - xFraction) + corner[xStep] * xFraction) * (1 - yFraction)
-                                     + (corner[yStep] * (1 - xFraction) + corner[yStep + xStep] * xFraction) * yFraction;
+                    const float lowZ = (corner[0] * (1 - xFraction) + corner[xStep] * xFraction) * (1 - yFraction) + (corner[yStep] * (1 - xFraction) + corner[yStep + xStep] * xFraction) * yFraction;
                     const float *upper = corner + zStep;
-                    const float highZ = (upper[0] * (1 - xFraction) + upper[xStep] * xFraction) * (1 - yFraction)
-                                      + (upper[yStep] * (1 - xFraction) + upper[yStep + xStep] * xFraction) * yFraction;
+                    const float highZ = (upper[0] * (1 - xFraction) + upper[xStep] * xFraction) * (1 - yFraction) + (upper[yStep] * (1 - xFraction) + upper[yStep + xStep] * xFraction) * yFraction;
                     coefficients[k] = lowZ * (1 - zFraction) + highZ * zFraction;
                 }
                 return coefficients;
@@ -146,7 +144,7 @@ namespace lightwave
     }
 
     IlluminantSpectrum::IlluminantSpectrum(const Color &rgb)
-        : m_scale(2.f * std::max({ rgb[0], rgb[1], rgb[2] })),
+        : m_scale(2.f * std::max({rgb[0], rgb[1], rgb[2]})),
           m_albedo(m_scale > 0.f ? rgb / m_scale : Color(0.f))
     {
     }
@@ -154,5 +152,23 @@ namespace lightwave
     float IlluminantSpectrum::operator()(float lambdaNm) const
     {
         return m_scale * m_albedo(lambdaNm) * illuminantD65(lambdaNm);
+    }
+
+    HwssValues upliftAlbedo(const Color &rgb, const HwssWavelengths &lambda)
+    {
+        const AlbedoSpectrum spectrum(rgb);
+        HwssValues result;
+        for (int i = 0; i < HwssValues::NumComponents; i++)
+            result[i] = spectrum(lambda[i]);
+        return result;
+    }
+
+    HwssValues upliftIlluminant(const Color &rgb, const HwssWavelengths &lambda)
+    {
+        const IlluminantSpectrum spectrum(rgb);
+        HwssValues result;
+        for (int i = 0; i < HwssValues::NumComponents; i++)
+            result[i] = spectrum(lambda[i]);
+        return result;
     }
 }
