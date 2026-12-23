@@ -121,6 +121,7 @@ namespace lightwave
     struct BsdfSample;
     struct SpectralBsdfSample;
     struct BsdfEval;
+    struct SpectralBsdfEval;
     class Emission;
     struct EmissionSample;
     struct EmissionEval;

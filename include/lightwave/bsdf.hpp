@@ -85,6 +85,25 @@ namespace lightwave
         explicit operator bool() const { return !isInvalid(); }
     };
 
+    /// @brief The result of evaluating a material using @ref Bsdf::evaluateSpectral,
+    struct SpectralBsdfEval
+    {
+        /// @brief The value of the Bsdf for each wavelength of the path, given by
+        /// @code cos(theta) * B(wi, wo) @endcode
+        HwssValues value;
+
+        /// @brief Indicates that the Bsdf is zero for the given pair of directions.
+        static SpectralBsdfEval invalid()
+        {
+            return {
+                .value = HwssValues(0),
+            };
+        }
+
+        bool isInvalid() const { return value == HwssValues(0); }
+        explicit operator bool() const { return !isInvalid(); }
+    };
+
     /// @brief A Bsdf, representing the scattering distribution of a surface.
     class Bsdf : public Object
     {
@@ -101,6 +120,12 @@ namespace lightwave
          */
         virtual BsdfEval evaluate(const Point2 &uv, const Vector &wo,
                                   const Vector &wi) const
+        {
+            NOT_IMPLEMENTED
+        }
+
+        virtual SpectralBsdfEval evaluateSpectral(const Point2 &uv, const Vector &wo,
+                                                  const Vector &wi, const HwssWavelengths &lambda) const
         {
             NOT_IMPLEMENTED
         }

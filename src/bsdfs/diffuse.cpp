@@ -29,6 +29,21 @@ namespace lightwave
             // this is the frfr * |cosD|
         }
 
+        SpectralBsdfEval evaluateSpectral(const Point2 &uv, const Vector &wo,
+                                          const Vector &wi,
+                                          const HwssWavelengths &lambda) const override
+        {
+            // check if incoming and outgoing are in the same hemisphere, if not,
+            // invalid (for pathtracer test)
+            if (Frame::sameHemisphere(wo, wi) == false)
+            {
+                return SpectralBsdfEval::invalid();
+            }
+
+            return {upliftAlbedo(m_albedo->evaluate(uv), lambda) *
+                    Frame::absCosTheta(wi) * InvPi};
+        }
+
         BsdfSample sample(const Point2 &uv, const Vector &wo,
                           Sampler &rng) const override
         {

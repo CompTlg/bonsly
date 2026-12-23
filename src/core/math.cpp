@@ -237,6 +237,16 @@ namespace lightwave
             uv, shadingFrame().toLocal(wo), shadingFrame().toLocal(wi));
     }
 
+    SpectralBsdfEval Intersection::evaluateBsdfSpectral(const Vector &wi, const HwssWavelengths &lambda) const
+    {
+        PROFILE("Evaluate Bsdf Spectral")
+
+        if (!instance || !instance->bsdf())
+            return SpectralBsdfEval::invalid();
+        return instance->bsdf()->evaluateSpectral(
+            uv, shadingFrame().toLocal(wo), shadingFrame().toLocal(wi), lambda);
+    }
+
     Light *Intersection::light() const
     {
         if (!instance)

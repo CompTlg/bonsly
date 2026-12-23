@@ -1109,6 +1109,7 @@ namespace lightwave
         HwssValues evaluateEmissionSpectral(const HwssWavelengths &lambda) const;
         /// @brief like @ref sampleBsdf(), for a path withthe wavelengths @c lambda
         SpectralBsdfSample sampleBsdfSpectral(const HwssWavelengths &lambda, Sampler &rng) const;
+        SpectralBsdfEval evaluateBsdfSpectral(const Vector &wi, const HwssWavelengths &lambda) const;
 
         Light *light() const;
     };

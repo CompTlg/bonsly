@@ -1,5 +1,6 @@
 #include <lightwave.hpp>
 #include <spectral/spectrum.hpp>
+#include <spectral/uplifting.hpp>
 namespace lightwave
 {
 
@@ -149,8 +150,46 @@ namespace lightwave
                 // check if the scene has lights
                 if (m_scene->hasLights())
                 {
-                    NOT_IMPLEMENTED
-                    // if lightSample can not be intersected
+                    LightSample lightSample = m_scene->sampleLight(rng);
+                    if (!lightSample.isInvalid())
+                    {
+                        if (!lightSample.light->canBeIntersected())
+                        {
+                            DirectLightSample directSample =
+                                lightSample.light->sampleDirect(its.position, rng);
+
+                            if (!directSample.isInvalid())
+                            {
+
+                                SpectralBsdfEval spectralBsdfEval =
+                                    its.evaluateBsdfSpectral(directSample.wi, lambda);
+
+                                if (!spectralBsdfEval.isInvalid())
+                                {
+                                    // create a ray from current intersection to
+                                    // lightsource
+                                    Ray shadowRay(its.position, directSample.wi);
+                                    // check if intersection between current point
+                                    // and lightsource is possible s.t. they are
+                                    // visible by each other
+                                    bool visible = !m_scene->intersect(
+                                        shadowRay, directSample.distance, rng);
+
+                                    if (visible)
+                                    {
+                                        // the light's weight is an RGB colour: turn it into one value per
+                                        // wavelength, as an illuminant (a light emits, and can be brighter than 1)
+                                        HwssValues lightWeight = upliftIlluminant(directSample.weight, lambda);
+                                        HwssValues total_weight =
+                                            (weight * spectralBsdfEval.value * lightWeight) /
+                                            lightSample.probability;
+                                        accum += total_weight;
+                                    }
+                                }
+                            }
+                            // if lightSample can not be intersected
+                        }
+                    }
                 }
 
                 bsdf = its.sampleBsdfSpectral(lambda, rng);

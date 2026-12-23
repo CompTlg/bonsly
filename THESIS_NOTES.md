@@ -136,6 +136,15 @@ Claude (Claude Code) was used as follows. Everything was reviewed, built and run
   `operator[]`, `pdf()`, `terminateSecondary()`, `secondaryTerminated()`, its `operator<<`, and
   `safeDiv` for `HwssValues`; and the unit test `unittests/spectral/hwss.cpp`. The two classes, the
   wavelength spreading with wrap-around and the pdf initialisation were written by the author.
+  - The first spectral path tracer stage (uplifting at a wavelength set, spectrum to linear sRGB,
+    `SpectralBsdfSample` and `sampleSpectral`, the spectral `Intersection` functions,
+    `Diffuse::sampleSpectral`, `LiSpectral`, and the test `unittests/spectral/conversion.cpp`) was
+    first written by Claude as a worked example. The author removed it and typed it in again
+    following that example (commit `42c0119`).
+  - Claude also wrote a complete reference implementation of the remaining stages (light sampling,
+    the other BSDFs, dispersion, MIS over the wavelengths, spectral SPPM) in a separate copy outside
+    this repository, used to guide and check the author's own implementation. `HWSS_ROADMAP.md` was
+    derived from it. Record here how each stage ends up being written.
 - **Documentation:** `HANDOFF.md` and other explanatory notes were written with Claude.
 
 Suggested wording for the thesis (adapt to the declaration form of the university):
