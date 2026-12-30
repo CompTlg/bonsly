@@ -124,7 +124,7 @@ namespace lightwave
         {
             // one set of wavelengths per camera sample; the hero comes from the sampler,
             // so a stratifying sample also stratifies the heroes
-            const HwssWavelengths lambda = HwssWavelengths::sampleUniform(rng.next());
+            HwssWavelengths lambda = HwssWavelengths::sampleUniform(rng.next());
 
             Intersection its;
             Ray nextRay = ray; // updated itervatively when new bounce occurs

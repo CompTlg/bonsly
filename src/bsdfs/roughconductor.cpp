@@ -111,7 +111,7 @@ namespace lightwave
         }
 
         SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo,
-                                          const HwssWavelengths &lambda,
+                                          HwssWavelengths &lambda,
                                           Sampler &rng) const override
         {
             const auto alpha = std::max(float(1e-3), sqr(m_roughness->scalar(uv)));

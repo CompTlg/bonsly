@@ -1108,7 +1108,7 @@ namespace lightwave
         /// the emission as a spectrum (RGB emission is uplifted to an illuminant spectrum). Black if nothing emits
         HwssValues evaluateEmissionSpectral(const HwssWavelengths &lambda) const;
         /// @brief like @ref sampleBsdf(), for a path withthe wavelengths @c lambda
-        SpectralBsdfSample sampleBsdfSpectral(const HwssWavelengths &lambda, Sampler &rng) const;
+        SpectralBsdfSample sampleBsdfSpectral(HwssWavelengths &lambda, Sampler &rng) const;
         SpectralBsdfEval evaluateBsdfSpectral(const Vector &wi, const HwssWavelengths &lambda) const;
 
         Light *light() const;

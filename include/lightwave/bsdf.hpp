@@ -148,7 +148,7 @@ namespace lightwave
         (they stop with an error if a spectral path reaches them)
         */
         virtual SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo,
-                                                  const HwssWavelengths &lambda, Sampler &rng) const
+                                                  HwssWavelengths &lambda, Sampler &rng) const
         {
             NOT_IMPLEMENTED
         }

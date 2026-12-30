@@ -64,7 +64,7 @@ namespace lightwave
             return BsdfSample{v.normalized(), m_albedo->evaluate(uv)};
         }
 
-        SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo, const HwssWavelengths &lambda, Sampler &rng) const override
+        SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo, HwssWavelengths &lambda, Sampler &rng) const override
         {
             // same direction as the RGB thingy, hits the point and bounces off etc. just gotta do the spectral care thing
             // the weight is exactly the albedo ...

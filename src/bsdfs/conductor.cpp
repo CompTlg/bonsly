@@ -40,7 +40,7 @@ namespace lightwave
         }
 
         SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo,
-                                          const HwssWavelengths &lambda, Sampler &rng) const override
+                                          HwssWavelengths &lambda, Sampler &rng) const override
         {
             Vector wi = reflect(wo, Vector(0, 0, 1));
             return SpectralBsdfSample{wi, upliftAlbedo(m_reflectance->evaluate(uv), lambda)};

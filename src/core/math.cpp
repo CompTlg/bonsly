@@ -211,7 +211,7 @@ namespace lightwave
         return upliftIlluminant(E.value, lambda);
     }
 
-    SpectralBsdfSample Intersection::sampleBsdfSpectral(const HwssWavelengths &lambda, Sampler &rng) const
+    SpectralBsdfSample Intersection::sampleBsdfSpectral(HwssWavelengths &lambda, Sampler &rng) const
     {
 
         PROFILE("Sample Bsdf Spectral")

@@ -123,7 +123,7 @@ namespace lightwave
         }
 
         SpectralBsdfSample sampleSpectral(const Point2 &uv, const Vector &wo,
-                                          const HwssWavelengths &lambda,
+                                          HwssWavelengths &lambda,
                                           Sampler &rng) const override
         {
 
